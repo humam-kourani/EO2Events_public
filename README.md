@@ -131,4 +131,4 @@ Tests run without a network connection or external data. The source-independent 
 
 ## Associated manuscript
 
-Humam Kourani, Minsu Cho, Zeyd Boukhers and Gyunam Park. *From Pixels to Trajectory Patterns: Constructing and Analyzing Event Data from Earth-Observation Time Series*. When reporting a run, record the software version or commit, the input version, the admission rule, the state mapping and the persistence threshold. Cite each data provider separately.
+Humam Kourani, Minsu Cho, Zeyd Boukhers and Gyunam Park. *From Pixels to Trajectory Patterns: Constructing and Analyzing Event Data from Earth-Observation Time Series*. 
