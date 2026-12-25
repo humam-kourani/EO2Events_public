@@ -4,10 +4,13 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.colors import ListedColormap
 from matplotlib.patches import Patch, Rectangle
 from matplotlib.ticker import PercentFormatter
 
 from .codes import LAND_COVER, MODIS_RESOLUTION, MODIS_ULX, MODIS_ULY
+from .comparisons import GRID_M
 from .results import DEFINITIONS, WITNESS_IDS
 
 SHORT_CODES = {
@@ -26,8 +29,8 @@ def state_name(code):
     return SHORT_CODES.get(code, LAND_COVER[code])
 
 
-def save(fig, path, title, fmt):
-    fig.savefig(path / f"{title}.{fmt}", bbox_inches="tight")
+def save(fig, path, title, fmt, **kwargs):
+    fig.savefig(path / f"{title}.{fmt}", bbox_inches="tight", **kwargs)
     plt.close(fig)
 
 
@@ -188,6 +191,177 @@ def membership_figure(result, path, fmt):
     ax.set(xlim=(0, max(left) + 110), xlabel="Recurrent cases (thousands)")
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=3, frameon=False)
     save(fig, path, "membership_overlap", fmt)
+
+
+def annual_figure(classes, changes, path, fmt="pdf"):
+    """Show the annual distribution for each class and changes on consecutive maps."""
+    total = classes.iloc[0].sum()
+    ordered = classes[classes.mean().sort_values(ascending=False).index]
+    ink, blue, teal = "#1a344a", "#235a98", "#007669"
+    fig = plt.figure(figsize=(7.1, 6.05))
+    ax = fig.add_axes([0.392, 0.422, 0.367, 0.495])
+    fig.text(0.018, 0.963, "(a)   Share of cells by land-cover class", weight="bold", color=ink)
+    ax.text(0.0, 1.03, "Annual share (%)", transform=ax.transAxes, fontsize=9, color=ink)
+    ax.text(
+        1.59,
+        1.03,
+        "Cells per year (min–max)",
+        transform=ax.transAxes,
+        fontsize=9,
+        ha="right",
+        color=ink,
+    )
+    for i, label in enumerate(ordered):
+        if i % 2 == 0:
+            ax.add_patch(
+                Rectangle(
+                    (-1.02, i - 0.5),
+                    2.64,
+                    1,
+                    transform=ax.get_yaxis_transform(),
+                    facecolor="#f2f6f7",
+                    clip_on=False,
+                    zorder=-1,
+                )
+            )
+        counts = ordered[label]
+        shares = 100 * counts / total
+        ax.text(
+            -0.02,
+            i,
+            label,
+            transform=ax.get_yaxis_transform(),
+            ha="right",
+            va="center",
+            color=ink,
+            fontsize=8.5,
+        )
+        ax.plot(shares, [i] * len(shares), "o", ms=3.5, mec="none", color=teal, alpha=0.48)
+        ax.text(
+            1.59,
+            i,
+            f"{counts.min():,}–{counts.max():,}",
+            ha="right",
+            va="center",
+            transform=ax.get_yaxis_transform(),
+            fontsize=8.5,
+            color=ink,
+        )
+    ax.set(
+        ylim=(len(ordered.columns) - 0.5, -0.5),
+        xlim=(-0.8, 40.8),
+        yticks=[],
+        xticks=range(0, 41, 10),
+    )
+    ax.grid(axis="x", color="#ccd7dd", linewidth=0.55)
+    ax.set_axisbelow(True)
+    ax.spines[:].set_visible(False)
+    ax.tick_params(length=0, labelsize=8, colors=ink)
+    fig.text(
+        0.018,
+        0.326,
+        "(b)   Cells changing label since the preceding year",
+        weight="bold",
+        color=ink,
+    )
+    ax = fig.add_axes([0.092, 0.067, 0.874, 0.206])
+    for key, name, marker, color in [
+        ("D1", "Detailed ($D_1$)", "o", blue),
+        ("G1", "Grouped ($G_1$)", "s", teal),
+    ]:
+        ax.plot(
+            changes.end,
+            changes[key] * 100 / total,
+            marker=marker,
+            color=color,
+            markeredgecolor="white",
+            markeredgewidth=0.5,
+            markersize=4.8,
+            lw=1.6,
+            label=name,
+        )
+    ax.set_xticks(changes.end.iloc[::2])
+    ax.set_xlim(changes.end.min() - 0.3, changes.end.max() + 0.3)
+    ax.set_ylim(0, 18)
+    ax.set_yticks([0, 5, 10, 15])
+    ax.yaxis.set_major_formatter(PercentFormatter(100, decimals=0))
+    ax.tick_params(colors=ink, labelsize=8.5, length=0, pad=5)
+    ax.legend(
+        loc="lower right",
+        bbox_to_anchor=(1, 0.94),
+        frameon=False,
+        ncol=2,
+        fontsize=9,
+        labelcolor=ink,
+    )
+    ax.grid(axis="y", color="#ccd7dd", linewidth=0.6)
+    ax.spines[:].set_visible(False)
+    save(fig, path, "annual_labels", fmt)
+
+
+def map_figure(grid, path, fmt="pdf"):
+    """Map percentages of all cells in each displayed square, using common breaks."""
+    shown = grid[grid.shown]
+    x = (shown.easting_m // GRID_M).to_numpy()
+    y = (shown.northing_m // GRID_M).to_numpy()
+    colors = ["#e1e4e6", "#ffe4a0", "#a4dbca", "#57b8b0", "#218398", "#295485", "#211e4f"]
+    breaks = [1, 5, 10, 20, 40]
+    labels = ["0", ">0–1", ">1–5", ">5–10", ">10–20", ">20–40", ">40"]
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 3.9))
+    fig.subplots_adjust(left=0.065, right=0.987, wspace=0.10, top=0.90, bottom=0.235)
+    panels = [
+        ("both", "(a)  Both definitions"),
+        ("detailed_only", "(b)  Detailed only ($D_1$)"),
+        ("grouped_only", "(c)  Grouped only ($G_1$)"),
+    ]
+    for ax, (key, title) in zip(axes, panels, strict=True):
+        image = np.full((np.ptp(y) + 1, np.ptp(x) + 1), np.nan)
+        share = (100 * shown[key] / shown.cells).to_numpy()
+        band = np.where(share == 0, 0, 1 + np.searchsorted(breaks, share))
+        image[y - y.min(), x - x.min()] = band
+        ax.imshow(
+            image,
+            origin="lower",
+            interpolation="nearest",
+            cmap=ListedColormap(colors),
+            vmin=-0.5,
+            vmax=len(colors) - 0.5,
+        )
+        ax.set_title(title, fontsize=9, color="#1a344a", weight="bold", pad=6)
+        ax.set_xticks(np.array([420, 440, 460]) - x.min() - 0.5, ["4200", "4400", "4600"])
+        ax.set_yticks(
+            np.array([280, 300, 320, 340]) - y.min() - 0.5, ["2800", "3000", "3200", "3400"]
+        )
+        for edge in ax.spines.values():
+            edge.set(visible=True, linewidth=0.5, color="#a8b7c1")
+        ax.tick_params(length=2, labelsize=8, labelleft=ax is axes[0], colors="#1a344a")
+    axes[0].annotate(
+        "", xy=(6, 78), xytext=(6, 71), arrowprops={"arrowstyle": "-|>", "color": "#1a344a"}
+    )
+    axes[0].text(6, 79, "Grid N", ha="center", va="bottom", fontsize=8)
+    axes[1].plot(
+        [2, 2 + 100_000 / GRID_M], [75, 75], lw=1.6, color="#1a344a", solid_capstyle="butt"
+    )
+    axes[1].text(7, 77, "100 km", ha="center", fontsize=8)
+    fig.text(
+        0.52,
+        0.117,
+        "Share of study cells in each 10 km square (%)",
+        ha="center",
+        color="#1a344a",
+        fontsize=9,
+    )
+    fig.legend(
+        handles=[Patch(facecolor=c, label=s) for c, s in zip(colors, labels, strict=True)],
+        loc="lower center",
+        ncol=7,
+        frameon=False,
+        handlelength=1.25,
+        handletextpad=0.55,
+        columnspacing=1.5,
+        fontsize=8.5,
+    )
+    save(fig, path, "recurrence_grid", fmt, dpi=400)
 
 
 def draw(result, output):

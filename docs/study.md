@@ -91,17 +91,28 @@ Start with `verification.json`. A successful numerical run has `passed: true` an
 | Paper item | Generated files under the output directory |
 | --- | --- |
 | Acquisition and case construction, Section 3 | `construction.json`, `source_comparison.json` and `cube.npz` from raw inputs |
-| Tables 1–2 and Figures 1–2 | `tables/01_mapping.csv`, `02_example.csv`, `quality_case.csv` and `figures/observation_to_trace.pdf`, `quality_case.pdf` |
-| Table 3 | Conceptual overview of the analyses. It has no numerical output. |
-| Table 4 and Figure 3 | `tables/04_definitions.csv`, `variants_*.csv` and `figures/variant_concentration.pdf`, `top_variants.pdf` |
+| Tables 1–2 and Figures 1 and 3 | `tables/01_mapping.csv`, `02_example.csv`, `quality_case.csv` and `figures/observation_to_trace.pdf`, `quality_case.pdf` |
+| Table 3 and Figures 2 and 4 | The framework table and workflow diagrams have no numerical output. |
+| Figure 5 | `tables/annual_classes.csv`, `annual_changes.csv` and `figures/annual_labels.pdf` |
+| Table 4 and Figure 6 | `tables/04_definitions.csv`, `variants_*.csv` and `figures/variant_concentration.pdf`, `top_variants.pdf` |
 | Sequence and transition-count comparisons | `results.json` under `spells`, `pixel_counts`, `transition_compression` and `residual_split` |
-| Tables 5–6 | `tables/05_families.csv`, `06_state_roles.csv` and `shapes.csv` |
-| Table 7 and Figures 4–5 | `tables/07_next_change.csv`, `completed_returns.csv`, `pair_continuation.csv` and `figures/return_denominators.pdf`, `pair_continuation.pdf` |
-| Figure 6 | `tables/membership.csv` and `figures/membership_overlap.pdf` |
+| Tables 5–6 | `tables/05_families.csv`, `family_counts.csv`, `06_state_roles.csv` and `shapes.csv` |
+| Table 7 and Figures 7–8 | `tables/07_next_change.csv`, `completed_returns.csv`, `pair_continuation.csv` and `figures/return_denominators.pdf`, `pair_continuation.pdf` |
+| Figure 9 | `tables/membership.csv` and `figures/membership_overlap.pdf` |
 | Delayed-only cases under D1 with an immediate return under D2 (Section 5.5) | `tables/membership.csv` in the `detailed_p2` row and `results.json` under `recurrence_membership.detailed_p2.delayed_only_to_immediate` |
-| Table 8 and Figure 7 | `tables/08_quality.csv`, `quality_support.csv`, `water_wetlands_entries.csv`, `quality.json` and `figures/quality_admission.pdf` |
+| All family changes from D1 to D2 | `tables/D1_to_D2.csv` with D1 families in rows and D2 families in columns |
+| Figure 10 | `tables/recurrence_grid.csv` and `figures/recurrence_grid.pdf` |
+| Table 8 and Figure 11 | `tables/08_quality.csv`, `quality_support.csv`, `water_wetlands_entries.csv`, `quality.json` and `figures/quality_admission.pdf` |
 
 Figures use the computed data and may differ in typography or layout from the submitted artwork. The illustrative graphical abstract is separate. The four variant files include constant cases. To count changing variants, select rows with `events > 1`.
+
+### Read the annual and spatial comparisons
+
+`annual_classes.csv` counts all 17 classes in each year, including absent classes. `annual_changes.csv` compares consecutive years before and after grouping. Each changed cell counts once per interval. Adding the initial entry of each cell to the sum of these counts gives the number of events in D1 or G1.
+
+`family_counts.csv` reports cases under all four definitions. A case contributes once to each column, even if it returns more than once. The D1 and D2 columns are also the row and column totals of `D1_to_D2.csv`.
+
+`recurrence_grid.csv` assigns each MODIS cell by its center to a 10 km square in ETRS89-LAEA Europe (EPSG:3035). Coordinates give the lower-left corner in meters. Divide each of `both`, `detailed_only`, `grouped_only` and `neither` by `cells` for the local shares. The `became_constant` column counts the subset of D1-only recurrent cases that are constant under G1. The figure and local percentiles use squares with at least 100 cells (`shown`). The CSV and national counts include all squares.
 
 ### Trace a variant back to a cell
 

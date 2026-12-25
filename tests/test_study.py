@@ -26,8 +26,11 @@ def test_delayed_only_to_immediate_counts_each_case_once(tmp_path, monkeypatch):
         dtype=np.uint8,
     )
     cube = Cube([results.PAPER_CASE, "b", "c", "d", "e"], range(2001, 2010), states)
-    summary, _, _ = results.compute(cube, np.zeros_like(states), tmp_path)
+    summary, _, _, families = results.compute(cube, np.zeros_like(states), tmp_path)
     assert summary["structure"]["families"]["delayed_only"] == 4
+    assert summary["structure"]["remained_delayed_only"] == 1
+    assert summary["structure"]["cases_by_family"]["D2"]["Immediate-return recurrence"] == 3
+    assert families["D2"].tolist() == [3, 3, 4, 3, 0]
     assert summary["recurrence_membership"]["detailed_p2"]["delayed_only_to_immediate"] == 2
     with (tmp_path / "tables" / "membership.csv").open(newline="") as stream:
         counts = {r["alternative"]: r["delayed_only_to_immediate"] for r in csv.DictReader(stream)}
