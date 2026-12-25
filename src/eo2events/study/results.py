@@ -259,6 +259,7 @@ def compute(cube, quality, output: Path, *, csv_logs=False):
             result["witnesses"][key]["definitions"][name] = [list(t) for t in log.trace(key)]
         if short == "D1":
             base = report.recurrent
+            delayed_only = report.index.case_family == 4
             result["spells"] = {"matching_state_year_pairs": result["validated_events"]["D1"]}
             result["pixel_counts"] = pixel_counts(cube.states, report)
             result["transition_compression"] = transition_compression(report.variants)
@@ -285,10 +286,15 @@ def compute(cube, quality, output: Path, *, csv_logs=False):
             entries.to_csv(tables / "water_wetlands_entries.csv", index=False)
             pattern_support(quality_result).to_csv(tables / "quality_support.csv", index=False)
         else:
-            result["recurrence_membership"][name] = membership(base, report.recurrent)
+            overlap = membership(base, report.recurrent)
+            if short == "D2":
+                immediate = report.index.case_family == 3
+                overlap["delayed_only_to_immediate"] = int((delayed_only & immediate).sum())
+            result["recurrence_membership"][name] = overlap
         del report, log
     pd.DataFrame(summary_rows).to_csv(tables / "04_definitions.csv", index=False)
-    pd.DataFrame.from_dict(result["recurrence_membership"], orient="index").to_csv(
+    overlaps = pd.DataFrame.from_dict(result["recurrence_membership"], orient="index")
+    overlaps.astype({"delayed_only_to_immediate": "Int64"}).to_csv(
         tables / "membership.csv", index_label="alternative"
     )
     return result, quality_result, history

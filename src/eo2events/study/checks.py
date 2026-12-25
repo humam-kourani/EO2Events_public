@@ -200,6 +200,11 @@ def verify(result):
         series(overlap, ("both", "detailed_p1_only", "alternative_only")),
         (314273, 241023, 3286),
     )
+    check(
+        "D1 delayed-only cases with an immediate return under D2",
+        result["recurrence_membership"]["detailed_p2"].get("delayed_only_to_immediate"),
+        3832,
+    )
     split = result["residual_split"]
     check("residual split", split["restored_events"], 63)
     restored = {(r["from"], r["to"]): r["entries"] for r in split["directed_changes"]}
