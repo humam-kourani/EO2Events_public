@@ -98,6 +98,7 @@ Start with `verification.json`. A successful numerical run has `passed: true` an
 | Tables 5–6 | `tables/05_families.csv`, `06_state_roles.csv` and `shapes.csv` |
 | Table 7 and Figures 4–5 | `tables/07_next_change.csv`, `completed_returns.csv`, `pair_continuation.csv` and `figures/return_denominators.pdf`, `pair_continuation.pdf` |
 | Figure 6 | `tables/membership.csv` and `figures/membership_overlap.pdf` |
+| Delayed-only cases under D1 with an immediate return under D2 (Section 5.5) | `tables/membership.csv` in the `detailed_p2` row and `results.json` under `recurrence_membership.detailed_p2.delayed_only_to_immediate` |
 | Table 8 and Figure 7 | `tables/08_quality.csv`, `quality_support.csv`, `water_wetlands_entries.csv`, `quality.json` and `figures/quality_admission.pdf` |
 
 Figures use the computed data and may differ in typography or layout from the submitted artwork. The illustrative graphical abstract is separate. The four variant files include constant cases. To count changing variants, select rows with `events > 1`.

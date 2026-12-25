@@ -1,13 +1,37 @@
 """Exercise the acquisition and audit interfaces without external services."""
 
+import csv
 import hashlib
 import json
 
 import numpy as np
 import pytest
 
-from eo2events.study import sources
+from eo2events import Cube
+from eo2events.study import results, sources
 from eo2events.study.run import reproduce
+
+
+def test_delayed_only_to_immediate_counts_each_case_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(results, "WITNESS_IDS", ())
+    monkeypatch.setattr(results, "examples", lambda cube: {})
+    states = np.array(
+        [
+            [9, 10, 10, 11, 9, 9, 12, 10, 10],  # Two immediate returns under D2
+            [9, 10, 10, 11, 9, 9, 12, 10, 10],  # Same trajectory, different case
+            [9, 10, 10, 11, 11, 9, 9, 9, 9],  # Still delayed-only
+            [9, 10, 10, 9, 9, 9, 9, 9, 9],  # Already immediate under D1
+            [9, 10, 11, 9, 9, 9, 9, 9, 9],  # Constant under D2
+        ],
+        dtype=np.uint8,
+    )
+    cube = Cube([results.PAPER_CASE, "b", "c", "d", "e"], range(2001, 2010), states)
+    summary, _, _ = results.compute(cube, np.zeros_like(states), tmp_path)
+    assert summary["structure"]["families"]["delayed_only"] == 4
+    assert summary["recurrence_membership"]["detailed_p2"]["delayed_only_to_immediate"] == 2
+    with (tmp_path / "tables" / "membership.csv").open(newline="") as stream:
+        counts = {r["alternative"]: r["delayed_only_to_immediate"] for r in csv.DictReader(stream)}
+    assert counts == {"detailed_p2": "2", "family_p1": "", "family_p2": ""}
 
 
 def test_inventory():
