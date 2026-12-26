@@ -9,6 +9,7 @@ import pandas as pd
 
 from .. import analyze, compile_log
 from .codes import FAMILY_BY_CODE, FAMILY_LABELS, LAND_COVER
+from .comparisons import family_tables
 from .quality import PAPER_CASE, analyze_quality, case_history, pattern_support, quality_table
 
 DEFINITIONS = {
@@ -242,11 +243,13 @@ def compute(cube, quality, output: Path, *, csv_logs=False):
         "validated_events": {},
     }
     summary_rows = []
+    families = {}
     for name, (short, mapping, labels, persistence) in DEFINITIONS.items():
         print(f"Compiling and validating {short}", flush=True)
         log = compile_log(cube, persistence=persistence, mapping=mapping, labels=labels)
         result["validated_events"][short] = log.validate()
         report = analyze(log)
+        families[short] = report.index.case_family
         save_log(log, report.index, logs / f"{short}.npz")
         if csv_logs:
             log.to_csv(logs / f"{short}.csv")
@@ -259,7 +262,6 @@ def compute(cube, quality, output: Path, *, csv_logs=False):
             result["witnesses"][key]["definitions"][name] = [list(t) for t in log.trace(key)]
         if short == "D1":
             base = report.recurrent
-            delayed_only = report.index.case_family == 4
             result["spells"] = {"matching_state_year_pairs": result["validated_events"]["D1"]}
             result["pixel_counts"] = pixel_counts(cube.states, report)
             result["transition_compression"] = transition_compression(report.variants)
@@ -286,15 +288,16 @@ def compute(cube, quality, output: Path, *, csv_logs=False):
             entries.to_csv(tables / "water_wetlands_entries.csv", index=False)
             pattern_support(quality_result).to_csv(tables / "quality_support.csv", index=False)
         else:
-            overlap = membership(base, report.recurrent)
-            if short == "D2":
-                immediate = report.index.case_family == 3
-                overlap["delayed_only_to_immediate"] = int((delayed_only & immediate).sum())
-            result["recurrence_membership"][name] = overlap
+            result["recurrence_membership"][name] = membership(base, report.recurrent)
         del report, log
+    comparison = family_tables(families, tables)
+    result["recurrence_membership"]["detailed_p2"]["delayed_only_to_immediate"] = comparison.pop(
+        "delayed_only_to_immediate"
+    )
+    result["structure"].update(comparison)
     pd.DataFrame(summary_rows).to_csv(tables / "04_definitions.csv", index=False)
     overlaps = pd.DataFrame.from_dict(result["recurrence_membership"], orient="index")
     overlaps.astype({"delayed_only_to_immediate": "Int64"}).to_csv(
         tables / "membership.csv", index_label="alternative"
     )
-    return result, quality_result, history
+    return result, quality_result, history, families

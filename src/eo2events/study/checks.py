@@ -1,5 +1,6 @@
 """Compare study results with independently specified manuscript values."""
 
+from ..patterns import FAMILY_NAMES
 from .results import DEFINITIONS, WITNESS_IDS
 
 
@@ -51,6 +52,41 @@ def verify(result):
             expected,
         )
 
+    structure = result["structure"]
+    for key, counts in {
+        "D1": (931299, 159913, 21480, 546203, 9093),
+        "D2": (1016584, 254890, 40803, 342967, 12744),
+        "G1": (1246208, 99021, 5200, 316736, 823),
+        "G2": (1313918, 150630, 7195, 195391, 854),
+    }.items():
+        check(f"{key} case counts", series(structure["cases_by_family"][key], FAMILY_NAMES), counts)
+    check("D1 immediate to D2 delayed-only", structure["immediate_to_delayed_only"], 10444)
+    check("Delayed-only under both D1 and D2", structure["remained_delayed_only"], 2300)
+
+    maps = result["maps"]
+    changes = maps["annual_changes"]
+    for name in ("detailed_p1", "family_p1"):
+        key = DEFINITIONS[name][0]
+        events = result["definitions"][name]["events"]
+        check(
+            f"{key} changes plus initial entries", sum(changes[key]) + construction["cases"], events
+        )
+    detailed = changes["D1"]
+    check("Annual D1 change range", (min(detailed), max(detailed)), (90489, 272065))
+    check("First two intervals", sorted(detailed, reverse=True)[:2], detailed[:2])
+    check("Grouped changes", all(g < d for d, g in zip(detailed, changes["G1"], strict=True)), True)
+    check(
+        "Grid coverage",
+        series(maps, ("squares", "shown_squares", "shown_cells")),
+        (3862, 3706, 1661807),
+    )
+    check("Detailed-only to constant", maps["detailed_only_to_constant"], 211513)
+    check(
+        "Local D1-only shares",
+        [round(x, 1) for x in maps["detailed_only_percentiles_10_90"]],
+        [3.9, 24.4],
+    )
+
     d1 = result["definitions"]["detailed_p1"]
     check(
         "D1 constant cases and singleton variants",
@@ -82,7 +118,6 @@ def verify(result):
         },
     )
 
-    structure = result["structure"]
     check(
         "D1 structural families",
         structure["families"],
