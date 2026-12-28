@@ -98,10 +98,11 @@ Start with `verification.json`. A successful numerical run has `passed: true` an
 | Sequence and transition-count comparisons | `results.json` under `spells`, `pixel_counts`, `transition_compression` and `residual_split` |
 | Tables 5–6 | `tables/05_families.csv`, `family_counts.csv`, `06_state_roles.csv` and `shapes.csv` |
 | Table 7 and Figures 7–8 | `tables/07_next_change.csv`, `completed_returns.csv`, `pair_continuation.csv` and `figures/return_denominators.pdf`, `pair_continuation.pdf` |
-| Figure 9 | `tables/membership.csv` and `figures/membership_overlap.pdf` |
+| Figure 9 | `tables/recurrence_shares.csv` and `figures/recurrence_shares.pdf` |
+| Figure 10 | `tables/membership.csv` and `figures/membership_overlap.pdf` |
 | Delayed-only cases under D1 with an immediate return under D2 (Section 5.5) | `tables/membership.csv` in the `detailed_p2` row and `results.json` under `recurrence_membership.detailed_p2.delayed_only_to_immediate` |
 | All family changes from D1 to D2 | `tables/D1_to_D2.csv` with D1 families in rows and D2 families in columns |
-| Figure 10 | `tables/recurrence_grid.csv` and `figures/recurrence_grid.pdf` |
+| Additional D1 and G1 comparison | `tables/recurrence_grid.csv` and `figures/recurrence_grid.pdf` |
 | Table 8 and Figure 11 | `tables/08_quality.csv`, `quality_support.csv`, `water_wetlands_entries.csv`, `quality.json` and `figures/quality_admission.pdf` |
 
 Figures use the computed data and may differ in typography or layout from the submitted artwork. The illustrative graphical abstract is separate. The four variant files include constant cases. To count changing variants, select rows with `events > 1`.
@@ -112,7 +113,11 @@ Figures use the computed data and may differ in typography or layout from the su
 
 `family_counts.csv` reports cases under all four definitions. A case contributes once to each column, even if it returns more than once. The D1 and D2 columns are also the row and column totals of `D1_to_D2.csv`.
 
-`recurrence_grid.csv` assigns each MODIS cell by its center to a 10 km square in ETRS89-LAEA Europe (EPSG:3035). Coordinates give the lower-left corner in meters. Divide each of `both`, `detailed_only`, `grouped_only` and `neither` by `cells` for the local shares. The `became_constant` column counts the subset of D1-only recurrent cases that are constant under G1. The figure and local percentiles use squares with at least 100 cells (`shown`). The CSV and national counts include all squares.
+Both maps assign each MODIS cell by its center to a 10 km square in ETRS89-LAEA Europe (EPSG:3035). Coordinates give the lower-left corner in meters. The maps show squares containing at least 100 cells (`shown`). The CSVs and national counts include all squares.
+
+`recurrence_shares.csv` gives the number and share of recurrent cells under each definition. For example, `D1_share` is `D1_recurrent` divided by `cells`, including constant cells in the denominator. The national share above each map in Figure 9 is the sum of the recurrent counts divided by the sum of `cells`. Among the 3,706 displayed squares, `G1_share` is lower than `D1_share` in 3,664 and `G2_share` is lower than `D2_share` in 3,640.
+
+`recurrence_grid.csv` distinguishes cells recurrent under both D1 and G1, only one of them, or neither. Divide `both`, `detailed_only`, `grouped_only` and `neither` by `cells` for the local shares. The `became_constant` column counts the subset of D1-only recurrent cases that are constant under G1. The local percentiles use the displayed squares.
 
 ### Trace a variant back to a cell
 

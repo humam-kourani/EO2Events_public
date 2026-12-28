@@ -80,6 +80,17 @@ def verify(result):
         series(maps, ("squares", "shown_squares", "shown_cells")),
         (3862, 3706, 1661807),
     )
+    for name, (key, *_) in DEFINITIONS.items():
+        check(
+            f"{key} recurrent cells across all squares",
+            maps["recurrent_cells"][key],
+            result["definitions"][name]["recurrent_cases"],
+        )
+    check(
+        "Squares with lower recurrence after grouping",
+        maps["lower_share_after_grouping"],
+        {"p1": 3664, "p2": 3640},
+    )
     check("Detailed-only to constant", maps["detailed_only_to_constant"], 211513)
     check(
         "Local D1-only shares",

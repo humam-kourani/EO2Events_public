@@ -56,13 +56,14 @@ def reproduce(*, raw=None, cube=None, output="results", csv_logs=False, strict=F
     write_json(output / "quality.json", quality_result)
     differences.extend(verify(result))
     differences.extend(quality_differences(quality_result, history))
-    from .figures import annual_figure, draw, map_figure
+    from .figures import annual_figure, draw, map_figure, recurrence_share_figure
 
     figures = output / "figures"
     figures.mkdir()
     draw(result, figures)
     annual_figure(classes, changes, figures)
     map_figure(grid, figures)
+    recurrence_share_figure(grid, figures)
     plot_quality_case(history, figures / "quality_case.pdf")
     plot_quality_admission(pattern_support(quality_result), figures / "quality_admission.pdf")
     verdict = {

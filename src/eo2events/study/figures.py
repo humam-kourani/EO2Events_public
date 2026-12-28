@@ -5,12 +5,12 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import ListedColormap
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap, Normalize
 from matplotlib.patches import Patch, Rectangle
 from matplotlib.ticker import PercentFormatter
 
 from .codes import LAND_COVER, MODIS_RESOLUTION, MODIS_ULX, MODIS_ULY
-from .comparisons import GRID_M
+from .comparisons import GRID_DEFINITIONS, GRID_M
 from .results import DEFINITIONS, WITNESS_IDS
 
 SHORT_CODES = {
@@ -297,6 +297,75 @@ def annual_figure(classes, changes, path, fmt="pdf"):
     ax.grid(axis="y", color="#ccd7dd", linewidth=0.6)
     ax.spines[:].set_visible(False)
     save(fig, path, "annual_labels", fmt)
+
+
+def recurrence_share_figure(grid, path, fmt="pdf"):
+    """Use the same squares, denominators and color scale for the four definitions."""
+    shown = grid[grid.shown]
+    x = (shown.easting_m // GRID_M).to_numpy()
+    y = (shown.northing_m // GRID_M).to_numpy()
+    ink = "#172c45"
+    cmap = LinearSegmentedColormap.from_list(
+        "recurrence",
+        [
+            "#fff0b2",
+            "#b1e2c6",
+            "#68c9c1",
+            "#2ba6b0",
+            "#1a82a5",
+            "#22629b",
+            "#234b8c",
+            "#233675",
+            "#202255",
+            "#151436",
+            "#0b091c",
+        ],
+    )
+    norm = Normalize(0, 1)
+    fig, axes = plt.subplots(1, 4, figsize=(7.7, 3.55))
+    fig.subplots_adjust(left=0.01, right=0.99, bottom=0.274, top=0.81, wspace=0.065)
+    for ax, key in zip(axes, GRID_DEFINITIONS, strict=True):
+        image = np.full((np.ptp(y) + 1, np.ptp(x) + 1), np.nan)
+        image[y - y.min(), x - x.min()] = shown[key] / shown.cells
+        ax.imshow(image, origin="lower", interpolation="nearest", cmap=cmap, norm=norm)
+        ax.set_axis_off()
+        mapping = "Detailed" if key[0] == "D" else "Grouped"
+        ax.set_title(
+            rf"$\mathbf{{{key[0]}_{key[1]}}}$   {mapping}, $p={key[1]}$",
+            fontsize=9.8,
+            color=ink,
+            pad=20,
+        )
+        overall = grid[key].sum() / grid.cells.sum()
+        ax.text(
+            0.5,
+            1.04,
+            f"{overall:.2%} overall",
+            ha="center",
+            transform=ax.transAxes,
+            fontsize=9.4,
+            color=ink,
+        )
+    axes[0].annotate("", xy=(4, 77), xytext=(4, 68), arrowprops={"arrowstyle": "-|>", "color": ink})
+    axes[0].text(4, 78, "N", fontsize=8, ha="center", va="bottom", color=ink)
+    width = 100_000 / GRID_M
+    axes[1].plot([2, 2 + width], [74, 74], lw=1.6, color=ink, solid_capstyle="butt")
+    axes[1].text(2 + width / 2, 76, "100 km", ha="center", va="bottom", color=ink, fontsize=8)
+
+    legend = fig.add_axes([0.13, 0.114, 0.74, 0.054])
+    bar = fig.colorbar(
+        axes[0].images[0],
+        cax=legend,
+        orientation="horizontal",
+        ticks=np.linspace(0, 1, 11),
+        format=PercentFormatter(1, decimals=0),
+    )
+    bar.outline.set_visible(False)
+    legend.tick_params(labelsize=9, colors=ink, length=3, width=0.6)
+    legend.set_title(
+        "Share of recurrent cells in each 10 × 10 km square", color=ink, fontsize=9.5, pad=8
+    )
+    save(fig, path, "recurrence_shares", fmt, dpi=400)
 
 
 def map_figure(grid, path, fmt="pdf"):
