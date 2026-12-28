@@ -5,9 +5,18 @@ import pandas as pd
 
 from ..patterns import FAMILY_NAMES
 from .codes import FAMILY_BY_CODE, LAND_COVER, MODIS_RESOLUTION, MODIS_ULX, MODIS_ULY
+from .quality import PAPER_CASE
 
 GRID_M = 10_000
 MIN_CELLS = 100
+# Same order as the family IDs in patterns.classify and the rows of Table 5.
+FAMILY_COLUMNS = (
+    "constant",
+    "single_change",
+    "non_recurrent_multi_change",
+    "immediate_return",
+    "delayed_only",
+)
 
 
 def annual_labels(cube):
@@ -26,7 +35,7 @@ def annual_labels(cube):
 
 
 def recurrence_grid(case_ids, detailed, grouped):
-    """Assign MODIS cell centers to 10 km ETRS89-LAEA squares for the D1 and G1 comparison."""
+    """Count D1 families and D1/G1 recurrence on the same 10 km ETRS89-LAEA grid."""
     from pyproj import Transformer
 
     rows = np.fromiter((int(key[7:12]) for key in case_ids), dtype=int)
@@ -49,9 +58,12 @@ def recurrence_grid(case_ids, detailed, grouped):
             "grouped_only": ~d & g,
             "neither": ~d & ~g,
             "became_constant": d & (grouped == 0),
+            **{name: detailed == i for i, name in enumerate(FAMILY_COLUMNS)},
+            "example": np.asarray(case_ids) == PAPER_CASE,
         }
     )
     grid = cells.groupby(["easting_m", "northing_m"], as_index=False).sum()
+    grid["example"] = grid.example.astype(bool)
     grid["shown"] = grid.cells >= MIN_CELLS
     return grid
 
@@ -81,7 +93,11 @@ def compare_maps(cube, families, tables):
     classes.to_csv(tables / "annual_classes.csv")
     changes.to_csv(tables / "annual_changes.csv", index=False)
     grid = recurrence_grid(cube.case_ids, families["D1"], families["G1"])
-    grid.to_csv(tables / "recurrence_grid.csv", index=False)
+    grid.drop(columns=[*FAMILY_COLUMNS, "example"]).to_csv(
+        tables / "recurrence_grid.csv", index=False
+    )
+    columns = ["easting_m", "northing_m", "cells", *FAMILY_COLUMNS, "example", "shown"]
+    grid[columns].to_csv(tables / "family_grid.csv", index=False)
     shown = grid[grid.shown]
     local_share = 100 * shown.detailed_only / shown.cells
     summary = {
@@ -89,6 +105,10 @@ def compare_maps(cube, families, tables):
         "squares": len(grid),
         "shown_squares": len(shown),
         "shown_cells": int(shown.cells.sum()),
+        "immediate_return_majority": int((2 * shown.immediate_return > shown.cells).sum()),
+        "example_square": {
+            key: int(shown.loc[shown.example, key].sum()) for key in ("cells", *FAMILY_COLUMNS)
+        },
         "detailed_only_to_constant": int(grid.became_constant.sum()),
         "detailed_only_percentiles_10_90": local_share.quantile([0.1, 0.9]).tolist(),
     }

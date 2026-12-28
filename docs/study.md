@@ -97,11 +97,12 @@ Start with `verification.json`. A successful numerical run has `passed: true` an
 | Table 4 and Figure 6 | `tables/04_definitions.csv`, `variants_*.csv` and `figures/variant_concentration.pdf`, `top_variants.pdf` |
 | Sequence and transition-count comparisons | `results.json` under `spells`, `pixel_counts`, `transition_compression` and `residual_split` |
 | Tables 5–6 | `tables/05_families.csv`, `family_counts.csv`, `06_state_roles.csv` and `shapes.csv` |
-| Table 7 and Figures 7–8 | `tables/07_next_change.csv`, `completed_returns.csv`, `pair_continuation.csv` and `figures/return_denominators.pdf`, `pair_continuation.pdf` |
-| Figure 9 | `tables/membership.csv` and `figures/membership_overlap.pdf` |
+| Figure 7 | `tables/family_grid.csv` and `figures/family_grid.pdf` |
+| Table 7 and Figures 8–9 | `tables/07_next_change.csv`, `completed_returns.csv`, `pair_continuation.csv` and `figures/return_denominators.pdf`, `pair_continuation.pdf` |
+| Figure 10 | `tables/membership.csv` and `figures/membership_overlap.pdf` |
 | Delayed-only cases under D1 with an immediate return under D2 (Section 5.5) | `tables/membership.csv` in the `detailed_p2` row and `results.json` under `recurrence_membership.detailed_p2.delayed_only_to_immediate` |
 | All family changes from D1 to D2 | `tables/D1_to_D2.csv` with D1 families in rows and D2 families in columns |
-| Figure 10 | `tables/recurrence_grid.csv` and `figures/recurrence_grid.pdf` |
+| Additional D1 and G1 comparison | `tables/recurrence_grid.csv` and `figures/recurrence_grid.pdf` |
 | Table 8 and Figure 11 | `tables/08_quality.csv`, `quality_support.csv`, `water_wetlands_entries.csv`, `quality.json` and `figures/quality_admission.pdf` |
 
 Figures use the computed data and may differ in typography or layout from the submitted artwork. The illustrative graphical abstract is separate. The four variant files include constant cases. To count changing variants, select rows with `events > 1`.
@@ -112,7 +113,11 @@ Figures use the computed data and may differ in typography or layout from the su
 
 `family_counts.csv` reports cases under all four definitions. A case contributes once to each column, even if it returns more than once. The D1 and D2 columns are also the row and column totals of `D1_to_D2.csv`.
 
-`recurrence_grid.csv` assigns each MODIS cell by its center to a 10 km square in ETRS89-LAEA Europe (EPSG:3035). Coordinates give the lower-left corner in meters. Divide each of `both`, `detailed_only`, `grouped_only` and `neither` by `cells` for the local shares. The `became_constant` column counts the subset of D1-only recurrent cases that are constant under G1. The figure and local percentiles use squares with at least 100 cells (`shown`). The CSV and national counts include all squares.
+Both maps assign each MODIS cell by its center to a 10 km square in ETRS89-LAEA Europe (EPSG:3035). Coordinates give the lower-left corner in meters. The maps show squares containing at least 100 cells (`shown`). The CSVs and national counts include all squares.
+
+`family_grid.csv` counts the five D1 families in Table 5. Divide each count by `cells` in the same row for the shares in Figure 7. The five counts sum to `cells`. The circled square (`example`) contains the case from Table 2. In that square, 166 of 460 cells (36.1%) exhibit an immediate return. Across all rows with `shown` set to true, 504 satisfy `2 * immediate_return > cells`.
+
+`recurrence_grid.csv` compares recurrence under D1 and G1. Divide each of `both`, `detailed_only`, `grouped_only` and `neither` by `cells` for the local shares. The `became_constant` column counts the subset of D1-only recurrent cases that are constant under G1. The local percentiles use the displayed squares.
 
 ### Trace a variant back to a cell
 

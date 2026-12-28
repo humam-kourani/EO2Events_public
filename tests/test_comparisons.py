@@ -53,3 +53,36 @@ def test_grid_cutoff_applies_only_to_local_shares(tmp_path):
     assert summary["shown_cells"] == 100
     assert summary["detailed_only_to_constant"] == 2
     assert summary["detailed_only_percentiles_10_90"] == [2, 2]
+
+
+def test_family_grid_uses_all_cases_and_marks_the_example(tmp_path):
+    pytest.importorskip("pyproj")
+    ids = [
+        f"modis_r{r:05d}_c{c}"
+        for offset in (0, 20)
+        for r in range(8677, 8687)
+        for c in range(45005 + offset, 45015 + offset)
+    ]
+    ids[0] = "modis_r08677_c45021"
+    ids.append("modis_r08677_c45060")
+    cube = Cube(ids, [2001], np.ones((201, 1), dtype=np.uint8))
+    # Exactly half, a strict majority, and a one-cell square below the display threshold.
+    d1 = np.array([3] * 50 + [0] * 44 + [1, 2, 2, 4, 4, 4] + [3] * 51 + [0] * 49 + [3])
+    summary, *_ = compare_maps(cube, {"D1": d1, "G1": np.zeros_like(d1)}, tmp_path)
+    grid = pd.read_csv(tmp_path / "family_grid.csv")
+    assert grid.example.tolist() == [True, False, False]
+    assert grid.shown.tolist() == [True, True, False]
+    assert grid.cells.tolist() == [100, 100, 1]
+    assert grid.immediate_return.tolist() == [50, 51, 1]
+    counts = grid.loc[:, "constant":"delayed_only"]
+    assert counts.sum(axis=1).equals(grid.cells)
+    assert counts.sum().tolist() == np.bincount(d1).tolist()
+    assert summary["immediate_return_majority"] == 1
+    assert summary["example_square"] == {
+        "cells": 100,
+        "constant": 44,
+        "single_change": 1,
+        "non_recurrent_multi_change": 2,
+        "immediate_return": 50,
+        "delayed_only": 3,
+    }
