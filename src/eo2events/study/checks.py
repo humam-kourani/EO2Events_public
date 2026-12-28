@@ -1,7 +1,6 @@
 """Compare study results with independently specified manuscript values."""
 
 from ..patterns import FAMILY_NAMES
-from .comparisons import FAMILY_COLUMNS
 from .results import DEFINITIONS, WITNESS_IDS
 
 
@@ -81,13 +80,18 @@ def verify(result):
         series(maps, ("squares", "shown_squares", "shown_cells")),
         (3862, 3706, 1661807),
     )
-    check("Detailed-only to constant", maps["detailed_only_to_constant"], 211513)
-    check("Squares with a majority of immediate returns", maps["immediate_return_majority"], 504)
+    for name, (key, *_) in DEFINITIONS.items():
+        check(
+            f"{key} recurrent cells across all squares",
+            maps["recurrent_cells"][key],
+            result["definitions"][name]["recurrent_cases"],
+        )
     check(
-        "D1 cases in the example square",
-        series(maps["example_square"], ("cells", *FAMILY_COLUMNS)),
-        (460, 238, 42, 13, 166, 1),
+        "Squares with lower recurrence after grouping",
+        maps["lower_share_after_grouping"],
+        {"p1": 3664, "p2": 3640},
     )
+    check("Detailed-only to constant", maps["detailed_only_to_constant"], 211513)
     check(
         "Local D1-only shares",
         [round(x, 1) for x in maps["detailed_only_percentiles_10_90"]],

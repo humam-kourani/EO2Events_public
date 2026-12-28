@@ -5,12 +5,12 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import ListedColormap
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap, Normalize
 from matplotlib.patches import Patch, Rectangle
 from matplotlib.ticker import PercentFormatter
 
 from .codes import LAND_COVER, MODIS_RESOLUTION, MODIS_ULX, MODIS_ULY
-from .comparisons import FAMILY_COLUMNS, GRID_M
+from .comparisons import GRID_DEFINITIONS, GRID_M
 from .results import DEFINITIONS, WITNESS_IDS
 
 SHORT_CODES = {
@@ -299,105 +299,73 @@ def annual_figure(classes, changes, path, fmt="pdf"):
     save(fig, path, "annual_labels", fmt)
 
 
-def _draw_shares(ax, x, y, share, breaks, colors):
-    """Use one color per grid square, separating zero from small positive shares."""
-    image = np.full((np.ptp(y) + 1, np.ptp(x) + 1), np.nan)
-    image[y - y.min(), x - x.min()] = np.where(share == 0, 0, 1 + np.searchsorted(breaks, share))
-    ax.imshow(
-        image,
-        origin="lower",
-        interpolation="nearest",
-        cmap=ListedColormap(colors),
-        vmin=-0.5,
-        vmax=len(colors) - 0.5,
-    )
-
-
-def family_figure(grid, path, fmt="pdf"):
-    """Map all five D1 families and label the same example square in every panel."""
-    from matplotlib import patheffects
-
+def recurrence_share_figure(grid, path, fmt="pdf"):
+    """Use the same squares, denominators and color scale for the four definitions."""
     shown = grid[grid.shown]
     x = (shown.easting_m // GRID_M).to_numpy()
     y = (shown.northing_m // GRID_M).to_numpy()
-    example = np.flatnonzero(shown.example).item()
-    xy = (x[example] - x.min(), y[example] - y.min())
-    colors = [
-        "#e3e5e9",
-        "#ffedaa",
-        "#bde3ad",
-        "#7cceb7",
-        "#45b2c0",
-        "#228da7",
-        "#2367a2",
-        "#213b75",
-        "#140d32",
-    ]
-    breaks = [1, 2, 5, 10, 25, 50, 75]
-    ink, accent = "#172c45", "#a3370c"
-    panels = [
-        ("(a)  Constant", "A"),
-        ("(b)  Single change", "A → B"),
-        ("(c)  Non-recurrent multi-change", "A → B → C"),
-        ("(d)  Immediate-return", "A → B → A"),
-        ("(e)  Delayed-only", "A → B → C → A"),
-    ]
-    fig, axes = plt.subplots(2, 3, figsize=(7.55, 7.05))
-    fig.subplots_adjust(left=0.01, bottom=0.01, right=0.99, top=0.90, hspace=0.32, wspace=0.075)
-    for ax, key, (title, trace) in zip(axes.flat[:5], FAMILY_COLUMNS, panels, strict=True):
-        share = (100 * shown[key] / shown.cells).to_numpy()
-        _draw_shares(ax, x, y, share, breaks, colors)
+    ink = "#172c45"
+    cmap = LinearSegmentedColormap.from_list(
+        "recurrence",
+        [
+            "#fff0b2",
+            "#b1e2c6",
+            "#68c9c1",
+            "#2ba6b0",
+            "#1a82a5",
+            "#22629b",
+            "#234b8c",
+            "#233675",
+            "#202255",
+            "#151436",
+            "#0b091c",
+        ],
+    )
+    norm = Normalize(0, 1)
+    fig, axes = plt.subplots(1, 4, figsize=(7.7, 3.55))
+    fig.subplots_adjust(left=0.01, right=0.99, bottom=0.274, top=0.81, wspace=0.065)
+    for ax, key in zip(axes, GRID_DEFINITIONS, strict=True):
+        image = np.full((np.ptp(y) + 1, np.ptp(x) + 1), np.nan)
+        image[y - y.min(), x - x.min()] = shown[key] / shown.cells
+        ax.imshow(image, origin="lower", interpolation="nearest", cmap=cmap, norm=norm)
         ax.set_axis_off()
-        ax.set_title(title, fontsize=9.4, weight="bold", color=ink, pad=23)
-        ax.text(0.5, 1.04, trace, ha="center", transform=ax.transAxes, fontsize=9.6, color=ink)
-        outline = [patheffects.withStroke(linewidth=2.6, foreground="white")]
-        ax.plot(*xy, "o", ms=9, mfc="none", mec=accent, mew=1.2, path_effects=outline)
-        ax.annotate(
-            f"{share[example]:.1f}%",
-            xy,
-            xytext=(19, 14),
-            textcoords="offset points",
-            color=accent,
-            weight="bold",
-            fontsize=9,
-            arrowprops={
-                "arrowstyle": "-",
-                "lw": 1,
-                "shrinkB": 5,
-                "color": accent,
-                "path_effects": outline,
-            },
+        mapping = "Detailed" if key[0] == "D" else "Grouped"
+        ax.set_title(
+            rf"$\mathbf{{{key[0]}_{key[1]}}}$   {mapping}, $p={key[1]}$",
+            fontsize=9.8,
+            color=ink,
+            pad=20,
         )
-
-    axes[0, 0].annotate(
-        "", xy=(5, 77), xytext=(5, 68), arrowprops={"arrowstyle": "-|>", "color": ink}
-    )
-    axes[0, 0].text(5, 78, "Grid N", fontsize=8, ha="center", va="bottom", color=ink)
+        overall = grid[key].sum() / grid.cells.sum()
+        ax.text(
+            0.5,
+            1.04,
+            f"{overall:.2%} overall",
+            ha="center",
+            transform=ax.transAxes,
+            fontsize=9.4,
+            color=ink,
+        )
+    axes[0].annotate("", xy=(4, 77), xytext=(4, 68), arrowprops={"arrowstyle": "-|>", "color": ink})
+    axes[0].text(4, 78, "N", fontsize=8, ha="center", va="bottom", color=ink)
     width = 100_000 / GRID_M
-    axes[0, 1].plot([2, 2 + width], [75, 75], lw=1.6, color=ink, solid_capstyle="butt")
-    axes[0, 1].text(2 + width / 2, 77, "100 km", ha="center", color=ink, fontsize=8)
+    axes[1].plot([2, 2 + width], [74, 74], lw=1.6, color=ink, solid_capstyle="butt")
+    axes[1].text(2 + width / 2, 76, "100 km", ha="center", va="bottom", color=ink, fontsize=8)
 
-    legend = axes[1, 2]
-    legend.set(xlim=(0, 1), ylim=(0, 1))
-    legend.set_axis_off()
-    legend.text(
-        0.14,
-        1.09,
-        "Share of cells in each\n10 × 10 km square",
-        fontsize=10,
-        color=ink,
-        weight="bold",
-        va="center",
-        linespacing=1.4,
+    legend = fig.add_axes([0.13, 0.114, 0.74, 0.054])
+    bar = fig.colorbar(
+        axes[0].images[0],
+        cax=legend,
+        orientation="horizontal",
+        ticks=np.linspace(0, 1, 11),
+        format=PercentFormatter(1, decimals=0),
     )
-    labels = ["0%"] + [f">{a}–{b}%" for a, b in zip([0, *breaks], breaks)] + [f">{breaks[-1]}%"]
-    for i, (color, label) in enumerate(zip(colors, labels, strict=True)):
-        y0 = 0.17 + 0.745 * i / (len(colors) - 1)
-        legend.add_patch(Rectangle((0.15, y0 - 0.034), 0.165, 0.068, facecolor=color))
-        legend.text(0.39, y0, label, fontsize=10, color=ink, va="center")
-    legend.plot(0.23, 0.046, "o", ms=8, mew=1.3, mfc="none", mec=accent)
-    legend.text(0.39, 0.046, "Example square", fontsize=9.4, color=ink, va="center")
-    save(fig, path, "family_grid", fmt, dpi=400)
+    bar.outline.set_visible(False)
+    legend.tick_params(labelsize=9, colors=ink, length=3, width=0.6)
+    legend.set_title(
+        "Share of recurrent cells in each 10 × 10 km square", color=ink, fontsize=9.5, pad=8
+    )
+    save(fig, path, "recurrence_shares", fmt, dpi=400)
 
 
 def map_figure(grid, path, fmt="pdf"):
@@ -416,8 +384,18 @@ def map_figure(grid, path, fmt="pdf"):
         ("grouped_only", "(c)  Grouped only ($G_1$)"),
     ]
     for ax, (key, title) in zip(axes, panels, strict=True):
+        image = np.full((np.ptp(y) + 1, np.ptp(x) + 1), np.nan)
         share = (100 * shown[key] / shown.cells).to_numpy()
-        _draw_shares(ax, x, y, share, breaks, colors)
+        band = np.where(share == 0, 0, 1 + np.searchsorted(breaks, share))
+        image[y - y.min(), x - x.min()] = band
+        ax.imshow(
+            image,
+            origin="lower",
+            interpolation="nearest",
+            cmap=ListedColormap(colors),
+            vmin=-0.5,
+            vmax=len(colors) - 0.5,
+        )
         ax.set_title(title, fontsize=9, color="#1a344a", weight="bold", pad=6)
         ax.set_xticks(np.array([420, 440, 460]) - x.min() - 0.5, ["4200", "4400", "4600"])
         ax.set_yticks(

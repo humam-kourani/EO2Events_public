@@ -5,18 +5,10 @@ import pandas as pd
 
 from ..patterns import FAMILY_NAMES
 from .codes import FAMILY_BY_CODE, LAND_COVER, MODIS_RESOLUTION, MODIS_ULX, MODIS_ULY
-from .quality import PAPER_CASE
 
 GRID_M = 10_000
 MIN_CELLS = 100
-# Same order as the family IDs in patterns.classify and the rows of Table 5.
-FAMILY_COLUMNS = (
-    "constant",
-    "single_change",
-    "non_recurrent_multi_change",
-    "immediate_return",
-    "delayed_only",
-)
+GRID_DEFINITIONS = ("D1", "D2", "G1", "G2")
 
 
 def annual_labels(cube):
@@ -34,8 +26,8 @@ def annual_labels(cube):
     return classes, changes
 
 
-def recurrence_grid(case_ids, detailed, grouped):
-    """Count D1 families and D1/G1 recurrence on the same 10 km ETRS89-LAEA grid."""
+def recurrence_grid(case_ids, families):
+    """Count recurrent cells under each definition on the same 10 km ETRS89-LAEA grid."""
     from pyproj import Transformer
 
     rows = np.fromiter((int(key[7:12]) for key in case_ids), dtype=int)
@@ -47,7 +39,9 @@ def recurrence_grid(case_ids, detailed, grouped):
         MODIS_ULX + (cols + 0.5) * MODIS_RESOLUTION,
         MODIS_ULY - (rows + 0.5) * MODIS_RESOLUTION,
     )
-    d, g = detailed >= 3, grouped >= 3
+    # Both immediate-return and delayed-only cases revisit a state.
+    recurrent = {key: families[key] >= 3 for key in GRID_DEFINITIONS}
+    d, g = recurrent["D1"], recurrent["G1"]
     cells = pd.DataFrame(
         {
             "easting_m": (east // GRID_M).astype(int) * GRID_M,
@@ -57,13 +51,11 @@ def recurrence_grid(case_ids, detailed, grouped):
             "detailed_only": d & ~g,
             "grouped_only": ~d & g,
             "neither": ~d & ~g,
-            "became_constant": d & (grouped == 0),
-            **{name: detailed == i for i, name in enumerate(FAMILY_COLUMNS)},
-            "example": np.asarray(case_ids) == PAPER_CASE,
+            "became_constant": d & (families["G1"] == 0),
+            **recurrent,
         }
     )
     grid = cells.groupby(["easting_m", "northing_m"], as_index=False).sum()
-    grid["example"] = grid.example.astype(bool)
     grid["shown"] = grid.cells >= MIN_CELLS
     return grid
 
@@ -92,12 +84,13 @@ def compare_maps(cube, families, tables):
     classes, changes = annual_labels(cube)
     classes.to_csv(tables / "annual_classes.csv")
     changes.to_csv(tables / "annual_changes.csv", index=False)
-    grid = recurrence_grid(cube.case_ids, families["D1"], families["G1"])
-    grid.drop(columns=[*FAMILY_COLUMNS, "example"]).to_csv(
-        tables / "recurrence_grid.csv", index=False
-    )
-    columns = ["easting_m", "northing_m", "cells", *FAMILY_COLUMNS, "example", "shown"]
-    grid[columns].to_csv(tables / "family_grid.csv", index=False)
+    grid = recurrence_grid(cube.case_ids, families)
+    grid.drop(columns=list(GRID_DEFINITIONS)).to_csv(tables / "recurrence_grid.csv", index=False)
+    shares = grid[["easting_m", "northing_m", "cells", "shown"]].copy()
+    for key in GRID_DEFINITIONS:
+        shares[f"{key}_recurrent"] = grid[key]
+        shares[f"{key}_share"] = grid[key] / grid.cells
+    shares.to_csv(tables / "recurrence_shares.csv", index=False)
     shown = grid[grid.shown]
     local_share = 100 * shown.detailed_only / shown.cells
     summary = {
@@ -105,9 +98,11 @@ def compare_maps(cube, families, tables):
         "squares": len(grid),
         "shown_squares": len(shown),
         "shown_cells": int(shown.cells.sum()),
-        "immediate_return_majority": int((2 * shown.immediate_return > shown.cells).sum()),
-        "example_square": {
-            key: int(shown.loc[shown.example, key].sum()) for key in ("cells", *FAMILY_COLUMNS)
+        "recurrent_cells": {key: int(grid[key].sum()) for key in GRID_DEFINITIONS},
+        # Each pair has the same denominator in a given square.
+        "lower_share_after_grouping": {
+            "p1": int((shown.G1 < shown.D1).sum()),
+            "p2": int((shown.G2 < shown.D2).sum()),
         },
         "detailed_only_to_constant": int(grid.became_constant.sum()),
         "detailed_only_percentiles_10_90": local_share.quantile([0.1, 0.9]).tolist(),

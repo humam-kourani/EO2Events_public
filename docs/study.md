@@ -97,8 +97,8 @@ Start with `verification.json`. A successful numerical run has `passed: true` an
 | Table 4 and Figure 6 | `tables/04_definitions.csv`, `variants_*.csv` and `figures/variant_concentration.pdf`, `top_variants.pdf` |
 | Sequence and transition-count comparisons | `results.json` under `spells`, `pixel_counts`, `transition_compression` and `residual_split` |
 | Tables 5–6 | `tables/05_families.csv`, `family_counts.csv`, `06_state_roles.csv` and `shapes.csv` |
-| Figure 7 | `tables/family_grid.csv` and `figures/family_grid.pdf` |
-| Table 7 and Figures 8–9 | `tables/07_next_change.csv`, `completed_returns.csv`, `pair_continuation.csv` and `figures/return_denominators.pdf`, `pair_continuation.pdf` |
+| Table 7 and Figures 7–8 | `tables/07_next_change.csv`, `completed_returns.csv`, `pair_continuation.csv` and `figures/return_denominators.pdf`, `pair_continuation.pdf` |
+| Figure 9 | `tables/recurrence_shares.csv` and `figures/recurrence_shares.pdf` |
 | Figure 10 | `tables/membership.csv` and `figures/membership_overlap.pdf` |
 | Delayed-only cases under D1 with an immediate return under D2 (Section 5.5) | `tables/membership.csv` in the `detailed_p2` row and `results.json` under `recurrence_membership.detailed_p2.delayed_only_to_immediate` |
 | All family changes from D1 to D2 | `tables/D1_to_D2.csv` with D1 families in rows and D2 families in columns |
@@ -115,9 +115,9 @@ Figures use the computed data and may differ in typography or layout from the su
 
 Both maps assign each MODIS cell by its center to a 10 km square in ETRS89-LAEA Europe (EPSG:3035). Coordinates give the lower-left corner in meters. The maps show squares containing at least 100 cells (`shown`). The CSVs and national counts include all squares.
 
-`family_grid.csv` counts the five D1 families in Table 5. Divide each count by `cells` in the same row for the shares in Figure 7. The five counts sum to `cells`. The circled square (`example`) contains the case from Table 2. In that square, 166 of 460 cells (36.1%) exhibit an immediate return. Across all rows with `shown` set to true, 504 satisfy `2 * immediate_return > cells`.
+`recurrence_shares.csv` gives the number and share of recurrent cells under each definition. For example, `D1_share` is `D1_recurrent` divided by `cells`, including constant cells in the denominator. The national share above each map in Figure 9 is the sum of the recurrent counts divided by the sum of `cells`. Among the 3,706 displayed squares, `G1_share` is lower than `D1_share` in 3,664 and `G2_share` is lower than `D2_share` in 3,640.
 
-`recurrence_grid.csv` compares recurrence under D1 and G1. Divide each of `both`, `detailed_only`, `grouped_only` and `neither` by `cells` for the local shares. The `became_constant` column counts the subset of D1-only recurrent cases that are constant under G1. The local percentiles use the displayed squares.
+`recurrence_grid.csv` distinguishes cells recurrent under both D1 and G1, only one of them, or neither. Divide `both`, `detailed_only`, `grouped_only` and `neither` by `cells` for the local shares. The `became_constant` column counts the subset of D1-only recurrent cases that are constant under G1. The local percentiles use the displayed squares.
 
 ### Trace a variant back to a cell
 
